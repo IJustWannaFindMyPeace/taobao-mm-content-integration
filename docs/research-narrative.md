@@ -10,7 +10,7 @@
 
 ID embedding是通过交互学习到的编号向量。低频商品可获得的监督较少；多模态向量提供另一种商品关联信息。这里先提出可检验的问题：在相同数据与公共设置下，加入固定多模态表示是否改善下游预测？本研究聚焦固定SCL表示的下游利用。
 
-多模态表示集成项目比较ID基线、[Vector逐商品多模态融合适配](https://github.com/IJustWannaFindMyPeace/taobao-mm-content-integration/blob/main/docs/vector-integration.md)、SimScore逐行为相似度、SimTier相似度分桶统计、MAKE预训练特征及其组合。Vector采用多模态向量投影后与ID/类别表示相加，不是原论文一般拼接结构的原样复刻。五种多模态方案相对ID的GAUC差值在三个种子均有正向配对区间，支持多模态表示接入方案的排序收益。训练目标曝光低频组的AUC增量更大，说明多模态收益在低频场景更突出；分组结果为描述性分析。
+多模态表示集成项目比较ID基线、[Vector逐商品多模态融合适配](https://github.com/IJustWannaFindMyPeace/taobao-mm-content-integration/blob/main/docs/vector-integration.md)、SimScore逐行为相似度、SimTier相似度分桶统计、MAKE预训练特征及其组合。Vector采用多模态向量投影后与ID/类别表示相加，不是原论文一般拼接结构的原样复刻。六种多模态方案相对ID的GAUC差值在三个种子均有正向配对区间，支持多模态表示接入方案的排序收益。训练目标曝光低频组的AUC增量更大，说明多模态收益在低频场景更突出；分组结果为描述性分析。
 
 ## 2. 多模态表示有用，不意味着随便接入都同样有效
 
@@ -18,9 +18,9 @@ SimScore显式给出目标与历史的匹配分数；SimTier将这些分数转�
 
 ![多模态表示集成主结果](../figures/experiment-figures/01-content.png)
 
-本地测试中，ID平均GAUC为0.573708；直接向量为0.577532；SimTier为0.590215；MAKE为0.590055；组合为0.591200；SimScore为0.593142。直接向量的平均LogLoss反而略差于ID，排序改善与概率损失改善并不等价。
+本地测试中，ID平均GAUC为0.573708；直接向量为0.577532；SimTier为0.590215；MAKE为0.590055；SimTier＋MAKE为0.591200；SimScore为0.593142。直接向量的平均LogLoss反而略差于ID，排序改善与概率损失改善并不等价。
 
-关键发现是：多模态表示接入方式影响结果，但没有出现论文方案沿着单一路径逐级胜出的情况。SimScore的平均GAUC最高，组合的平均AUC最高；组合对单独SimTier的增量在两个种子跨零。我们支持“有效利用多模态表示”，不复刻“组合必然最佳”的结论。
+关键发现是：多模态表示接入方式影响结果，但没有出现论文方案沿着单一路径逐级胜出的情况。SimScore的平均GAUC最高，SimTier＋MAKE的平均AUC最高；组合对单独SimTier的增量在两个种子跨零。我们支持“有效利用多模态表示”。
 
 ### 多模态表示接入方式对照
 
@@ -32,6 +32,7 @@ Vector、SimScore 与 SimTier 对应逐商品表示、逐行为关系和整体�
 |SimScore|逐历史相似度及有效标记|投影后加入历史表示|显式提供目标关系，保留逐行为对应|
 |SimTier|20维相似度分桶计数|预测网络第一层|显式表达频次与分布，压缩逐行为细节|
 |MAKE|128维多模态兴趣＋32维隐藏特征|预测网络第一层|通过点击监督预训练多模态网络，主表冻结接入|
+|SimScore＋MAKE|逐行为相似度与预训练特征|历史表示及预测网络第一层|并行使用逐条匹配和预训练兴趣|
 |SimTier＋MAKE|统计与预训练特征|预测网络第一层并行汇合|结合分布统计与学习式兴趣|
 
 |方法|测试AUC ↑|测试GAUC ↑|测试LogLoss ↓|
@@ -41,11 +42,14 @@ Vector、SimScore 与 SimTier 对应逐商品表示、逐行为关系和整体�
 |SimScore|0.617053|0.593142|0.390030|
 |SimTier|0.616165|0.590215|0.390417|
 |MAKE冻结接入|0.619105|0.590055|0.390042|
+|SimScore＋MAKE|0.619259|0.590357|0.390237|
 |SimTier＋MAKE|0.619468|0.591200|0.390150|
 
-表中为三个训练种子的均值。五种多模态方案相对ID均有三种子正向GAUC配对区间。SimScore平均GAUC和LogLoss最佳，组合平均AUC最佳。结论是多模态表示接入有效，显式关系、统计及预训练特征均优于当前直接向量接入；不存在所有指标一致的单一冠军。完整区间见[正式测试报告](final-test-results.md)。
+表中为三个训练种子的均值。六种多模态方案相对ID均有三种子正向GAUC配对区间。SimScore平均GAUC和LogLoss最佳，SimTier＋MAKE平均AUC最佳。结论是多模态表示接入有效，显式关系、统计及预训练特征均优于当前直接向量接入；不存在所有指标一致的单一冠军。完整区间见[正式测试报告](final-test-results.md)。
 
-组合相对SimTier的平均ΔGAUC为+0.000985（跨零／正／跨零），相对MAKE为+0.001144（正／正／跨零）。组合有一定平均收益，但互补增量有限。该比较使用冻结MAKE，与后续联合更新实验分开。结构及完整策略结果见[MAKE方法说明](https://github.com/IJustWannaFindMyPeace/taobao-mm-content-integration/blob/main/docs/make-integration.md)。
+SimScore＋MAKE 相对 ID 基线的平均 GAUC 提升 2.90%，相对单独 SimScore 下降 0.47%。此项比较在主测试后完成，见[组合评估](https://github.com/IJustWannaFindMyPeace/taobao-mm-content-integration/blob/main/docs/simscore-make-extension-results.md)。
+
+SimTier＋MAKE相对SimTier的平均ΔGAUC为+0.000985（跨零／正／跨零），相对MAKE为+0.001144（正／正／跨零）。组合有一定平均收益，但互补增量有限。该比较使用冻结MAKE，与后续联合更新实验分开。结构及完整策略结果见[MAKE方法说明](https://github.com/IJustWannaFindMyPeace/taobao-mm-content-integration/blob/main/docs/make-integration.md)。
 
 多模态表示接入形式与训练策略共同影响效果：前三种方案比较信息表达，MAKE进一步研究提前学习及接入后的更新方式。
 
@@ -65,7 +69,7 @@ MAKE策略实验将“随机/预训练”与“冻结/联合更新”拆开比�
 
 当候选历史增多，仅把多模态表示提供给最终模型还不够：进入精细分析之前，哪些历史会被保留？MUSE是多模态搜索式长期兴趣建模框架。GSU（General Search Unit，通用搜索单元）按目标相关性选择Top-K行为；ESU（Exact Search Unit，精细搜索单元）对这些行为进一步计算与聚合。
 
-两个项目的联系是问题递进和公共协议衔接，不是将MAKE模块串到MUSE前面。两项目最终分数之差包含多个结构与设置因素。
+两个项目的联系是问题递进和公共协议衔接，两者分别训练和评估。两项目最终分数之差包含多个结构与设置因素。
 
 固定完整ESU、L1000与K50时，多模态余弦相对类目、商品ID、商品与类目ID检索均有三种子正向GAUC区间。多模态表示与ID等权余弦融合反而退步。因此，固定多模态余弦是本设置下有效且简洁的历史检索方案，等权加入ID相似度没有带来改进。
 
@@ -75,7 +79,9 @@ MAKE策略实验将“随机/预训练”与“冻结/联合更新”拆开比�
 
 ![聚合消融](../figures/experiment-figures/06-aggregation.png)
 
-L200时，单独加入统计、单独加入语义注意力，相对普通注意力均有三种子正向区间。但在已有统计的基础上再加入语义注意力，三个区间均跨零。结论是两个模块单独有效，但组合没有明确增量。两者都利用语义相似度，信息重叠是合理解释。
+固定 L=1000、K=50，以普通目标注意力（TA）为基线，TA＋SimTier、SA-TA、SA-TA＋SimTier 的平均 GAUC 分别相对提升 3.22%、0.47%、3.21%。已有 SA-TA 时加入 SimTier，GAUC 平均增加 0.015840；已有 SimTier 时加入 SA-TA，平均差为 −0.000038，未显示稳定增益。两组单模块配置在主测试后补齐，详见[L1000 消融](https://github.com/IJustWannaFindMyPeace/taobao-mm-muse-repro/blob/main/docs/esu-l1000-completion.md)。
+
+原主测试在 L=200 时，单独加入统计、单独加入语义注意力，相对普通注意力均有三种子正向区间。但在已有统计的基础上再加入语义注意力，三个区间均跨零。结论是两个模块单独有效，但组合没有明确增量。两者都利用语义相似度，信息重叠是合理解释。
 
 “仅长历史统计”仍保留公共ID和短历史分支。该组结果未检验完全移除 ID 信息的效果。
 
